@@ -579,7 +579,7 @@ function drawEngine(crankDeg, strokePhase){
 
   for(let i=0;i<4;i++){
     const cx = startX + i*(cylW+20);
-    const offset = firingOrder[i] * 180; // firing offset for each cyl
+    const offset = firingOrder[i] * 90; // firing offset for each cyl
     const phi = ((crankDeg + offset) % 720 + 720) % 720;
     const pistonTravel = pistonPos(phi <= 360 ? phi - 0 : phi - 360);
     const maxTravel = ENG.stroke;
@@ -904,7 +904,7 @@ function updateUI(){
 
   document.getElementById('rpmDisplay').textContent = Math.round(currentRPM)+' RPM';
   document.getElementById('torqueDisplay').textContent = out.torque.toFixed(1)+' Nm';
-  document.getElementById('powerDisplay').textContent = out.powerKW.toFixed(1)+' kW';
+  document.getElementById('powerDisplay').textContent = out.powerKW.toFixed(3)+' kW';
 
   document.getElementById('bmepVal').textContent  = out.bmep.toFixed(0)+' kPa';
   document.getElementById('imepVal').textContent  = out.imep.toFixed(0)+' kPa';
