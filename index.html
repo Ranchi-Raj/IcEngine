@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IC Engine Virtual Model – Maruti Swift K12</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --panel: #0d1117;
+    --border: #1e2d3d;
+    --accent: #00e5ff;
+    --accent2: #ff6b00;
+    --accent3: #39ff14;
+    --accent4: #ff2d6b;
+    --text: #c9d1d9;
+    --dim: #586069;
+    --glow: 0 0 12px #00e5ff88;
+    --glow2: 0 0 12px #ff6b0088;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 16px; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px; margin-bottom: 16px;
+  }
+  .title-block h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.3rem; color: var(--accent);
+    text-shadow: var(--glow);
+    letter-spacing: 2px;
+  }
+  .title-block p { font-size: 0.78rem; color: var(--dim); letter-spacing: 1px; }
+  .status-led {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem; color: var(--accent3);
+  }
+  .led {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+    animation: blink 1.2s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* LAYOUT */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 260px 1fr 240px;
+    gap: 12px;
+  }
+  @media(max-width:900px){
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* PANEL */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .panel-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .panel-title::after {
+    content: ''; flex: 1;
+    height: 1px; background: var(--border);
+  }
+
+  /* CONTROLS */
+  .ctrl-group { margin-bottom: 14px; }
+  .ctrl-label {
+    font-size: 0.72rem; color: var(--dim);
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 4px;
+    display: flex; justify-content: space-between;
+  }
+  .ctrl-value { color: var(--accent); font-weight: 700; }
+  input[type=range] {
+    width: 100%; height: 4px;
+    -webkit-appearance: none;
+    background: var(--border);
+    border-radius: 2px; outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: var(--glow);
+    cursor: pointer;
+  }
+
+  .btn {
+    width: 100%; padding: 8px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    margin-bottom: 8px;
+  }
+  .btn:hover { background: var(--accent); color: var(--bg); box-shadow: var(--glow); }
+  .btn.active { background: var(--accent); color: var(--bg); box-shadow: var(--glow); }
+  .btn.stop { border-color: var(--accent4); color: var(--accent4); }
+  .btn.stop:hover { background: var(--accent4); color: #fff; box-shadow: 0 0 12px #ff2d6b88; }
+
+  /* ENGINE CANVAS AREA */
+  .engine-area {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .canvas-wrap {
+    background: #060a0d;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    display: flex; justify-content: center;
+    align-items: center;
+    min-height: 320px;
+  }
+  canvas { display: block; }
+
+  /* CHARTS ROW */
+  .charts-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .chart-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .chart-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem; color: var(--dim);
+    letter-spacing: 1px; margin-bottom: 6px;
+  }
+
+  /* GAUGES */
+  .gauges { display: flex; flex-direction: column; gap: 10px; }
+  .gauge-wrap { text-align: center; }
+  .gauge-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem; color: var(--dim);
+    letter-spacing: 1px; margin-top: 4px;
+  }
+  .gauge-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem; color: var(--accent);
+    text-shadow: var(--glow);
+  }
+
+  /* METRICS TABLE */
+  .metrics { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .metric-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 8px;
+    background: #0a1018;
+    border-radius: 3px;
+    border-left: 2px solid var(--border);
+  }
+  .metric-row.highlight { border-left-color: var(--accent); }
+  .metric-name { font-size: 0.72rem; color: var(--dim); font-family: 'Share Tech Mono', monospace; }
+  .metric-data { font-size: 0.78rem; color: var(--text); font-weight: 600; }
+
+  /* PV DIAGRAM */
+  #pvCanvas { display: block; }
+
+  /* STROKE INDICATOR */
+  .stroke-indicator {
+    display: grid; grid-template-columns: repeat(4,1fr);
+    gap: 6px; margin-top: 8px;
+  }
+  .stroke-box {
+    padding: 6px 4px; text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--dim);
+    transition: all 0.3s;
+  }
+  .stroke-box.active {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(255,107,0,0.1);
+    box-shadow: 0 0 8px rgba(255,107,0,0.3);
+  }
+
+  /* Efficiency bar */
+  .eff-bar {
+    height: 6px; background: var(--border); border-radius: 3px; margin-top: 4px;
+    overflow: hidden;
+  }
+  .eff-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    transition: width 0.4s;
+  }
+  .eff-label {
+    display: flex; justify-content: space-between;
+    font-size: 0.65rem; margin-top: 2px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="title-block">
+      <h1>⚙ IC ENGINE VIRTUAL MODEL</h1>
+      <p>MARUTI SWIFT SUZUKI K12 &nbsp;|&nbsp; MATLAB SIMULINK SIMULATION &nbsp;|&nbsp; 4-CYL DOHC MPFI</p>
+    </div>
+    <div class="status-led"><div class="led"></div> <span id="statusText">IDLE</span></div>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- LEFT: Controls -->
+    <div>
+      <div class="panel">
+        <div class="panel-title">Engine Parameters</div>
+        <div class="metrics">
+          <div class="metric-row highlight"><span class="metric-name">Model</span><span class="metric-data">K12 MPFI</span></div>
+          <div class="metric-row"><span class="metric-name">Cylinders</span><span class="metric-data">4 (DOHC)</span></div>
+          <div class="metric-row"><span class="metric-name">Capacity</span><span class="metric-data">1196 cc</span></div>
+          <div class="metric-row"><span class="metric-name">Bore</span><span class="metric-data">73 mm</span></div>
+          <div class="metric-row"><span class="metric-name">Stroke</span><span class="metric-data">71.5 mm</span></div>
+          <div class="metric-row"><span class="metric-name">Comp. Ratio</span><span class="metric-data">11:1</span></div>
+          <div class="metric-row"><span class="metric-name">Max Power</span><span class="metric-data">84.3 bhp@6000</span></div>
+          <div class="metric-row"><span class="metric-name">Max Torque</span><span class="metric-data">115 Nm@4000</span></div>
+          <div class="metric-row"><span class="metric-name">Con. Rod L</span><span class="metric-data">148 mm</span></div>
+          <div class="metric-row"><span class="metric-name">Crank R</span><span class="metric-data">35 mm</span></div>
+          <div class="metric-row"><span class="metric-name">Engine Oil</span><span class="metric-data">5W-30</span></div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:12px">
+        <div class="panel-title">Simulation Controls</div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">THROTTLE <span class="ctrl-value" id="throttleVal">50%</span></div>
+          <input type="range" id="throttle" min="0" max="100" value="50">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">TARGET RPM <span class="ctrl-value" id="rpmVal">3000</span></div>
+          <input type="range" id="rpmCtrl" min="10" max="6000" value="100" step="100">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">LOAD (Nm) <span class="ctrl-value" id="loadVal">40</span></div>
+          <input type="range" id="loadCtrl" min="0" max="115" value="40">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">AFR <span class="ctrl-value" id="afrVal">14.7</span></div>
+          <input type="range" id="afrCtrl" min="10" max="20" value="14.7" step="0.1">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">IGNITION ADV (°) <span class="ctrl-value" id="ignVal">10°</span></div>
+          <input type="range" id="ignCtrl" min="0" max="40" value="10">
+        </div>
+        <button class="btn active" id="startBtn" onclick="startEngine()">▶ START ENGINE</button>
+        <button class="btn stop" id="stopBtn" onclick="stopEngine()">■ STOP ENGINE</button>
+      </div>
+
+      <!-- Stroke Indicator -->
+      <div class="panel" style="margin-top:12px">
+        <div class="panel-title">Stroke Phase</div>
+        <div class="stroke-indicator">
+          <div class="stroke-box" id="s0">INTAKE</div>
+          <div class="stroke-box" id="s1">COMP</div>
+          <div class="stroke-box" id="s2">POWER</div>
+          <div class="stroke-box" id="s3">EXHAUST</div>
+        </div>
+        <div style="margin-top:10px">
+          <div class="eff-label"><span style="color:var(--dim)">THERMAL EFF</span><span id="effPct" style="color:var(--accent3)">38%</span></div>
+          <div class="eff-bar"><div class="eff-fill" id="effBar" style="width:38%"></div></div>
+          <div class="eff-label"><span style="color:var(--dim)">VOLUMETRIC EFF</span><span id="volEffPct" style="color:var(--accent)">85%</span></div>
+          <div class="eff-bar"><div class="eff-fill" id="volEffBar" style="width:85%;background:linear-gradient(90deg,var(--accent),#0080ff)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: Engine Animation + Charts -->
+    <div class="engine-area">
+      <div class="canvas-wrap">
+        <canvas id="engineCanvas" width="520" height="300"></canvas>
+      </div>
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-title">PRESSURE vs CRANK ANGLE (°)</div>
+          <canvas id="pressureChart" width="300" height="160"></canvas>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">P-V DIAGRAM (OTTO CYCLE)</div>
+          <canvas id="pvCanvas" width="300" height="160"></canvas>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">TORQUE vs RPM</div>
+          <canvas id="torqueChart" width="300" height="160"></canvas>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">POWER vs RPM</div>
+          <canvas id="powerChart" width="300" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Live Gauges & Outputs -->
+    <div class="gauges">
+      <div class="panel">
+        <div class="panel-title">Live Outputs</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="gauge-wrap">
+            <canvas id="rpmGauge" width="220" height="120"></canvas>
+            <div class="gauge-val" id="rpmDisplay">0 RPM</div>
+            <div class="gauge-label">ENGINE SPEED</div>
+          </div>
+          <div class="gauge-wrap">
+            <canvas id="torqueGauge" width="220" height="120"></canvas>
+            <div class="gauge-val" id="torqueDisplay" style="color:var(--accent2);text-shadow:var(--glow2)">0 Nm</div>
+            <div class="gauge-label">OUTPUT TORQUE</div>
+          </div>
+          <div class="gauge-wrap">
+            <canvas id="powerGauge" width="220" height="120"></canvas>
+            <div class="gauge-val" id="powerDisplay" style="color:var(--accent3);text-shadow:0 0 10px #39ff1488">0 kW</div>
+            <div class="gauge-label">BRAKE POWER</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Calculated Data</div>
+        <div class="metrics">
+          <div class="metric-row"><span class="metric-name">BMEP</span><span class="metric-data" id="bmepVal">— kPa</span></div>
+          <div class="metric-row"><span class="metric-name">IMEP</span><span class="metric-data" id="imepVal">— kPa</span></div>
+          <div class="metric-row"><span class="metric-name">BSFC</span><span class="metric-data" id="bsfcVal">— g/kWh</span></div>
+          <div class="metric-row"><span class="metric-name">PEAK PRES</span><span class="metric-data" id="peakPVal">— bar</span></div>
+          <div class="metric-row"><span class="metric-name">PISTON VEL</span><span class="metric-data" id="pistonVelVal">— m/s</span></div>
+          <div class="metric-row"><span class="metric-name">EX TEMP</span><span class="metric-data" id="exTempVal">— °C</span></div>
+          <div class="metric-row"><span class="metric-name">COMB TEMP</span><span class="metric-data" id="combTempVal">— °C</span></div>
+          <div class="metric-row"><span class="metric-name">IND POWER</span><span class="metric-data" id="indPowerVal">— kW</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ENGINE CONSTANTS – Maruti Swift K12
+// ============================================================
+const ENG = {
+  bore: 0.073,       // m
+  stroke: 0.0715,    // m
+  cr: 11,            // compression ratio
+  conRod: 0.148,     // m
+  crankR: 0.035,     // m
+  cylinders: 4,
+  maxPower: 84.3,    // bhp
+  maxTorque: 115,    // Nm
+  maxRPM: 6000,
+  displacement: 1196e-6, // m³
+  gamma: 1.35,
+  Qin: 2500,         // kJ/kg (fuel energy adjusted)
+  fuelLHV: 44000,    // kJ/kg petrol
+};
+ENG.Vd = (Math.PI/4)*ENG.bore**2*ENG.stroke; // per cylinder (m³)
+ENG.Vc = ENG.Vd/(ENG.cr-1);                  // clearance volume
+ENG.Vt = ENG.Vd + ENG.Vc;                    // total volume
+
+let running = false;
+let animId = null;
+let crankAngle = 0;           // degrees (0–720 for 4-stroke)
+let currentRPM = 0;
+let history = { angles:[], pressures:[] };
+let pvHistory = [];
+
+// ============================================================
+// HELPERS
+// ============================================================
+function deg2rad(d){ return d*Math.PI/180; }
+
+// Piston position from TDC (m, positive downward)
+function pistonPos(theta){ // theta in degrees from TDC of compression
+  const t = deg2rad(theta);
+  const r = ENG.crankR, l = ENG.conRod;
+  return r*(1-Math.cos(t)) + l*(1-Math.sqrt(1-(r/l*Math.sin(t))**2));
+}
+
+// Cylinder volume at crank angle (full 720 degree 4-stroke cycle)
+// Piston geometry repeats every 360 degrees (one crank revolution)
+// So V is max at 180 BDC and 540 BDC, min at 0/360/720 TDC
+function cylVol(theta){
+  const phi360 = ((theta % 360) + 360) % 360;
+  return ENG.Vc + (Math.PI/4)*ENG.bore**2 * pistonPos(phi360);
+}
+
+// Otto cycle pressure at crank angle - CORRECTED single-peak model
+// 4-stroke cycle mapping:
+//   0°   = TDC  (start of intake)
+//   180° = BDC  (end of intake / start of compression)
+//   360° = TDC  (end of compression / COMBUSTION / start of power)
+//   540° = BDC  (end of power / start of exhaust)
+//   720° = TDC  (end of exhaust)
+function cylinderPressure(theta, throttle, afr){
+  const throttleFrac = throttle / 100;
+  const p0    = 101.325;   // kPa  atmospheric
+  const T0    = 320;       // K    intake temperature
+  const gamma = ENG.gamma;
+  const CR    = ENG.cr;
+  const stoich    = 14.7;
+  const afrFactor = Math.max(0.5, 1 - 0.05 * Math.abs(afr - stoich));
+
+  // Wrap angle to [0, 720)
+  const phi = ((theta % 720) + 720) % 720;
+
+  // ---- INTAKE STROKE: 0° → 180° ----
+  // Piston moves down, pressure ≈ intake manifold pressure
+  if(phi <= 180){
+    return p0 * throttleFrac * 0.95;
+  }
+
+  // ---- COMPRESSION STROKE: 180° → 360° ----
+  // Isentropic compression from BDC to TDC
+  // P = P_bdc * (V_bdc / V_current) ^ gamma
+  if(phi <= 360){
+    const V_BDC     = cylVol(180);          // maximum volume at BDC
+    const V_current = cylVol(phi);          // current volume
+    const P_bdc     = p0 * throttleFrac * 0.95;
+    const ratio     = V_BDC / Math.max(V_current, ENG.Vc * 1.0001);
+    return P_bdc * Math.pow(ratio, gamma);
+    // Note: at phi=360 (TDC) ratio = CR, so P_tdc = P_bdc * CR^gamma ✓
+  }
+
+  // ---- POWER STROKE: 360° → 540° ----
+  // Combustion (Wiebe) then isentropic expansion back to BDC
+  if(phi <= 540){
+    const deg_since_TDC = phi - 360;      // 0° → 180°
+
+    // Wiebe heat release fraction (combustion over first 60° after TDC)
+    const combDur = 60;
+    let x_b;
+    if(deg_since_TDC <= 0){
+      x_b = 0;
+    } else if(deg_since_TDC <= combDur){
+      x_b = 1 - Math.exp(-5 * Math.pow(deg_since_TDC / combDur, 3));
+    } else {
+      x_b = 1.0;
+    }
+
+    // Pressure at TDC after isentropic compression (P_comp)
+    const V_BDC  = cylVol(180);
+    const P_bdc  = p0 * throttleFrac * 0.95;
+    const P_comp = P_bdc * Math.pow(V_BDC / ENG.Vc, gamma);
+
+    // Heat addition raises pressure at constant volume near TDC
+    // P_peak = P_comp * (1 + (gamma-1) * Q_in/Cv*T_comp * x_b)
+    // Simplified: pressure ratio from heat = 1 + alpha * x_b
+    const alpha  = (gamma - 1) * 1.8 * afrFactor * throttleFrac;
+    const P_peak = P_comp * (1 + alpha * x_b);
+
+    // After combustion: isentropic expansion from Vc to V_current
+    const V_current = cylVol(phi);
+    return P_peak * Math.pow(ENG.Vc / Math.max(V_current, ENG.Vc), gamma);
+  }
+
+  // ---- EXHAUST STROKE: 540° → 720° ----
+  // Pressure drops to slightly above atmospheric
+  return p0 * 1.05;
+}
+
+// ============================================================
+// COMPUTED OUTPUTS
+// ============================================================
+function computeOutputs(rpm, throttle, afr, ignAdv){
+  const throttleFrac = throttle/100;
+  const stoichFactor = Math.max(0.5, 1-0.04*Math.abs(afr-14.7));
+
+  // Torque & power curves (normalised against real max values)
+  const rpmFrac = rpm/ENG.maxRPM;
+  const torqueCurve = Math.sin(Math.PI*rpmFrac*0.85)*1.05; // bell curve
+  const torque = Math.max(0, ENG.maxTorque * torqueCurve * throttleFrac * stoichFactor);
+
+  const powerKW = torque * rpm * 2*Math.PI/60 / 1000;
+
+  // BMEP
+  const bmep = (2*torque*Math.PI) / (ENG.Vd * ENG.cylinders);// Pa -> kPa
+  const imepEst = bmep/1000 * 1.12;
+
+  // Thermal efficiency (Otto)
+  const eta_th = 1 - 1/Math.pow(ENG.cr, ENG.gamma-1);
+
+  // Volumetric eff (simplified)
+  const eta_vol = Math.max(0.6, 0.9 - 0.00004*(rpm-3500)**2/1e4);
+
+  // BSFC g/kWh
+  const bsfc = powerKW > 1 ? (3600 * (torque*(2*Math.PI*rpm/60)/1000) / (eta_th * ENG.fuelLHV)) * 1000 / powerKW : 0;
+
+  // Piston mean speed
+  const pistonSpeed = 2 * ENG.stroke * rpm / 60;
+
+  // Exhaust/combustion temp (rough)
+  const T_comb = 2200 * throttleFrac * stoichFactor;
+  const T_ex = 700 + 300*throttleFrac;
+
+  // Peak pressure (bar)
+  const pPeak = (101.325 * Math.pow(ENG.cr, ENG.gamma) * (1+(ENG.gamma-1)*0.85*stoichFactor)) / 100;
+
+  return { torque, powerKW, bmep: bmep/1000, imep: imepEst, eta_th, eta_vol,
+           bsfc, pistonSpeed, T_comb, T_ex, pPeak,
+           indPower: powerKW/0.9 };
+}
+
+// ============================================================
+// ENGINE ANIMATION DRAWING
+// ============================================================
+const engCanvas = document.getElementById('engineCanvas');
+const ec = engCanvas.getContext('2d');
+
+function drawEngine(crankDeg, strokePhase){
+  const W = engCanvas.width, H = engCanvas.height;
+  ec.clearRect(0,0,W,H);
+  ec.fillStyle = '#060a0d';
+  ec.fillRect(0,0,W,H);
+
+  // Draw 4 cylinders side by side
+  const cylW = 80, cylH = 160;
+  const startX = 30;
+  const topY = 30;
+  const firingOrder = [0,2,3,1]; // 1-3-4-2 mapped to 0-indexed
+
+  for(let i=0;i<4;i++){
+    const cx = startX + i*(cylW+20);
+    const offset = firingOrder[i] * 180; // firing offset for each cyl
+    const phi = ((crankDeg + offset) % 720 + 720) % 720;
+    const pistonTravel = pistonPos(phi <= 360 ? phi - 0 : phi - 360);
+    const maxTravel = ENG.stroke;
+    const pistonY = topY + 20 + (pistonTravel/maxTravel)*90;
+    const phase = Math.floor(phi/180);
+
+    // Combustion glow
+    let glowIntensity = 0;
+    if(phi >= 340 && phi <= 420) glowIntensity = Math.sin(deg2rad((phi-340)/80*180));
+
+    // Cylinder walls
+    ec.strokeStyle = '#1e2d3d'; ec.lineWidth = 2;
+    ec.fillStyle = '#0a0f14';
+    ec.fillRect(cx, topY, cylW, cylH);
+    ec.strokeRect(cx, topY, cylW, cylH);
+
+    // Combustion chamber glow
+    if(glowIntensity > 0){
+      const grd = ec.createRadialGradient(cx+cylW/2, topY+15, 2, cx+cylW/2, topY+15, 40);
+      grd.addColorStop(0, `rgba(255,140,0,${glowIntensity*0.8})`);
+      grd.addColorStop(0.5, `rgba(255,50,0,${glowIntensity*0.4})`);
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      ec.fillStyle = grd;
+      ec.fillRect(cx, topY, cylW, pistonY - topY);
+    }
+
+    // Piston
+    const grad = ec.createLinearGradient(cx+5, pistonY, cx+cylW-5, pistonY);
+    grad.addColorStop(0,'#1a2535');
+    grad.addColorStop(0.5,'#2a3f55');
+    grad.addColorStop(1,'#1a2535');
+    ec.fillStyle = grad;
+    ec.fillRect(cx+5, pistonY, cylW-10, 22);
+    ec.strokeStyle='#00e5ff44'; ec.lineWidth=1;
+    ec.strokeRect(cx+5, pistonY, cylW-10, 22);
+
+    // Piston rings
+    for(let r=0;r<2;r++){
+      ec.fillStyle='#00e5ff66';
+      ec.fillRect(cx+4, pistonY+4+r*7, cylW-8, 2);
+    }
+
+    // Connecting rod
+    const crX = cx + cylW/2;
+    const crY = pistonY + 22;
+    const crankCX = cx + cylW/2;
+    const crankCY = topY + cylH + 20;
+    const angle = deg2rad(phi > 360 ? phi-360 : phi);
+    const crankPinX = crankCX + ENG.crankR*1300*Math.sin(angle);
+    const crankPinY = crankCY - ENG.crankR*1300*Math.cos(angle);
+    ec.strokeStyle='#2a4060'; ec.lineWidth=5;
+    ec.beginPath(); ec.moveTo(crX, crY); ec.lineTo(crankPinX, crankPinY); ec.stroke();
+    ec.strokeStyle='#00e5ff66'; ec.lineWidth=1;
+    ec.beginPath(); ec.moveTo(crX, crY); ec.lineTo(crankPinX, crankPinY); ec.stroke();
+
+    // Crankshaft pin
+    ec.fillStyle='#00e5ff'; ec.beginPath();
+    ec.arc(crankPinX, crankPinY, 6, 0, Math.PI*2); ec.fill();
+
+    // Crankshaft main journal
+    ec.fillStyle='#1e3a5a'; ec.beginPath();
+    ec.arc(crankCX, crankCY, 12, 0, Math.PI*2); ec.fill();
+    ec.strokeStyle='#00e5ff44'; ec.lineWidth=1;
+    ec.stroke();
+
+    // Valves (top)
+    // Intake valve
+    const ivOpen = phi < 180 || phi > 690;
+    ec.fillStyle = ivOpen ? '#39ff14' : '#1a4a2a';
+    ec.fillRect(cx+10, topY+2, 14, ivOpen ? 6 : 3);
+    // Exhaust valve
+    const evOpen = phi > 480 && phi < 720;
+    ec.fillStyle = evOpen ? '#ff6b00' : '#4a2a1a';
+    ec.fillRect(cx+cylW-24, topY+2, 14, evOpen ? 6 : 3);
+
+    // Cylinder number
+    ec.fillStyle='#586069';
+    ec.font='10px Share Tech Mono';
+    ec.textAlign='center';
+    ec.fillText(`CYL ${i+1}`, cx+cylW/2, topY+cylH+40);
+
+    // Phase label
+    const phases = ['INTAKE','COMP','POWER','EXHAUST'];
+    const pColor = ['#39ff14','#00e5ff','#ff6b00','#ff2d6b'];
+    ec.fillStyle = pColor[phase];
+    ec.font = '9px Share Tech Mono';
+    ec.fillText(phases[phase], cx+cylW/2, topY+cylH+52);
+  }
+
+  // Crankshaft bar across bottom
+  ec.strokeStyle='#1e2d3d'; ec.lineWidth=8;
+  ec.beginPath();
+  ec.moveTo(startX, topY+cylH+20);
+  ec.lineTo(startX+4*(cylW+20)-20, topY+cylH+20);
+  ec.stroke();
+}
+
+// ============================================================
+// SEMI-CIRCULAR GAUGE
+// ============================================================
+function drawGauge(canvasId, value, max, color, unit){
+  const cv = document.getElementById(canvasId);
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  const W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2, cy=H-10, r=H-20;
+
+  // Track
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,Math.PI,2*Math.PI);
+  ctx.strokeStyle='#1e2d3d'; ctx.lineWidth=10; ctx.stroke();
+
+  // Fill
+  const frac = Math.min(value/max,1);
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,Math.PI,Math.PI+Math.PI*frac);
+  ctx.strokeStyle=color; ctx.lineWidth=10;
+  ctx.shadowBlur=12; ctx.shadowColor=color;
+  ctx.stroke(); ctx.shadowBlur=0;
+
+  // Tick marks
+  for(let i=0;i<=10;i++){
+    const a = Math.PI + i*Math.PI/10;
+    const x1=cx+(r-14)*Math.cos(a), y1=cy+(r-14)*Math.sin(a);
+    const x2=cx+r*Math.cos(a), y2=cy+r*Math.sin(a);
+    ctx.strokeStyle='#1e2d3d'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+}
+
+// ============================================================
+// P-theta CHART
+// ============================================================
+const pcv = document.getElementById('pressureChart');
+const pcc = pcv.getContext('2d');
+
+function drawPressureChart(rpm, throttle, afr){
+  const W=pcv.width, H=pcv.height;
+  pcc.clearRect(0,0,W,H);
+  pcc.fillStyle='#060a0d'; pcc.fillRect(0,0,W,H);
+
+  // Grid
+  pcc.strokeStyle='#1e2d3d'; pcc.lineWidth=0.5;
+  for(let y=0;y<=4;y++){
+    const yp=H-10-(y/4)*(H-20);
+    pcc.beginPath(); pcc.moveTo(30,yp); pcc.lineTo(W-5,yp); pcc.stroke();
+  }
+  for(let x=0;x<=6;x++){
+    const xp=30+x*(W-35)/6;
+    pcc.beginPath(); pcc.moveTo(xp,5); pcc.lineTo(xp,H-10); pcc.stroke();
+  }
+
+  // Pressure curve
+  const angles=[]; const pressures=[];
+  let maxP=0;
+  for(let a=0;a<=720;a+=3){
+    const p=cylinderPressure(a, throttle, afr);
+    angles.push(a); pressures.push(p);
+    if(p>maxP) maxP=p;
+  }
+
+  pcc.beginPath();
+  pcc.strokeStyle='#00e5ff'; pcc.lineWidth=1.5;
+  pcc.shadowBlur=6; pcc.shadowColor='#00e5ff';
+  for(let i=0;i<angles.length;i++){
+    const x=30+angles[i]/720*(W-35);
+    const y=H-10-(pressures[i]/maxP)*(H-20);
+    i===0 ? pcc.moveTo(x,y) : pcc.lineTo(x,y);
+  }
+  pcc.stroke(); pcc.shadowBlur=0;
+
+  // Current angle marker
+  const cx2=30+crankAngle/720*(W-35);
+  pcc.strokeStyle='#ff6b00'; pcc.lineWidth=1;
+  pcc.beginPath(); pcc.moveTo(cx2,5); pcc.lineTo(cx2,H-10); pcc.stroke();
+
+  // Labels
+  pcc.fillStyle='#586069'; pcc.font='9px Share Tech Mono';
+  pcc.fillText('0°',28,H-1);
+  pcc.fillText('360°',W/2-10,H-1);
+  pcc.fillText('720°',W-22,H-1);
+  pcc.fillStyle='#00e5ff88'; pcc.font='9px Share Tech Mono';
+  pcc.fillText(`${maxP.toFixed(0)} kPa`,32,15);
+}
+
+// ============================================================
+// P-V DIAGRAM
+// ============================================================
+const pvcv = document.getElementById('pvCanvas');
+const pvcc = pvcv.getContext('2d');
+
+function drawPVDiagram(throttle, afr){
+  const W=pvcv.width, H=pvcv.height;
+  pvcc.clearRect(0,0,W,H);
+  pvcc.fillStyle='#060a0d'; pvcc.fillRect(0,0,W,H);
+
+  const vols=[], pres=[];
+  for(let a=0;a<=720;a+=2){
+    // Use compression angle for volume mapping
+    let phi = a;
+    // Volume in cc
+    const v = cylVol(phi<=360 ? phi : phi-360)*1e6 + ENG.Vc*1e6;
+    const p = cylinderPressure(a, throttle, afr);
+    vols.push(v); pres.push(p);
+  }
+  const maxV=Math.max(...vols), minV=Math.min(...vols);
+  const maxP=Math.max(...pres);
+
+  // Grid
+  pvcc.strokeStyle='#1e2d3d'; pvcc.lineWidth=0.5;
+  for(let i=0;i<=4;i++){
+    const y=H-10-(i/4)*(H-20);
+    pvcc.beginPath(); pvcc.moveTo(30,y); pvcc.lineTo(W-5,y); pvcc.stroke();
+    const x=30+i*(W-35)/4;
+    pvcc.beginPath(); pvcc.moveTo(x,5); pvcc.lineTo(x,H-10); pvcc.stroke();
+  }
+
+  // PV loop
+  pvcc.beginPath();
+  pvcc.strokeStyle='#ff6b00'; pvcc.lineWidth=1.5;
+  pvcc.shadowBlur=8; pvcc.shadowColor='#ff6b00';
+  for(let i=0;i<vols.length;i++){
+    const x=30+(vols[i]-minV)/(maxV-minV)*(W-35);
+    const y=H-10-(pres[i]/maxP)*(H-20);
+    i===0 ? pvcc.moveTo(x,y) : pvcc.lineTo(x,y);
+  }
+  pvcc.stroke(); pvcc.shadowBlur=0;
+
+  // Current point
+  const curV=(cylVol(crankAngle<=360?crankAngle:crankAngle-360)*1e6+ENG.Vc*1e6);
+  const curP=cylinderPressure(crankAngle, throttle, afr);
+  const dotX=30+(curV-minV)/(maxV-minV)*(W-35);
+  const dotY=H-10-(curP/maxP)*(H-20);
+  pvcc.fillStyle='#00e5ff';
+  pvcc.beginPath(); pvcc.arc(dotX,dotY,4,0,Math.PI*2); pvcc.fill();
+
+  // Labels
+  pvcc.fillStyle='#586069'; pvcc.font='9px Share Tech Mono';
+  pvcc.fillText('Vc',30,H-1); pvcc.fillText('Vd',W-18,H-1);
+  pvcc.fillStyle='#ff6b0088'; pvcc.font='9px Share Tech Mono';
+  pvcc.fillText(`${maxP.toFixed(0)} kPa`,32,15);
+}
+
+// ============================================================
+// TORQUE & POWER CURVES
+// ============================================================
+const tqCV = document.getElementById('torqueChart');
+const tqCC = tqCV.getContext('2d');
+const pwCV = document.getElementById('powerChart');
+const pwCC = pwCV.getContext('2d');
+
+function drawCurveChart(ctx, cv, data, color, currentRPM, unit, peak){
+  const W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#060a0d'; ctx.fillRect(0,0,W,H);
+
+  ctx.strokeStyle='#1e2d3d'; ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){
+    const y=H-10-(i/4)*(H-20);
+    ctx.beginPath(); ctx.moveTo(30,y); ctx.lineTo(W-5,y); ctx.stroke();
+    const x=30+i*(W-35)/4;
+    ctx.beginPath(); ctx.moveTo(x,5); ctx.lineTo(x,H-10); ctx.stroke();
+  }
+
+  ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=1.5;
+  ctx.shadowBlur=6; ctx.shadowColor=color;
+  const maxV=Math.max(...data.map(d=>d.v));
+  for(let i=0;i<data.length;i++){
+    const x=30+(data[i].rpm/ENG.maxRPM)*(W-35);
+    const y=H-10-(data[i].v/maxV)*(H-20);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.stroke(); ctx.shadowBlur=0;
+
+  // Current RPM marker
+  const mx=30+(currentRPM/ENG.maxRPM)*(W-35);
+  ctx.strokeStyle=color+'aa'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(mx,5); ctx.lineTo(mx,H-10); ctx.stroke();
+
+  ctx.fillStyle='#586069'; ctx.font='9px Share Tech Mono';
+  ctx.fillText('800',30,H-1); ctx.fillText('6000',W-22,H-1);
+  ctx.fillStyle=color+'88'; ctx.font='9px Share Tech Mono';
+  ctx.fillText(`${peak} ${unit}`,32,15);
+}
+
+// Pre-generate torque & power curves
+function generateCurves(throttle, afr){
+  const tq=[], pw=[];
+  for(let rpm=10;rpm<=6000;rpm+=100){
+    const out = computeOutputs(rpm, throttle, afr, 10);
+    tq.push({rpm, v: out.torque});
+    pw.push({rpm, v: out.powerKW});
+  }
+  return {tq, pw};
+}
+
+// ============================================================
+// UI UPDATE
+// ============================================================
+function updateUI(){
+  const throttle = parseInt(document.getElementById('throttle').value);
+  const rpmTarget = parseInt(document.getElementById('rpmCtrl').value);
+  const load      = parseInt(document.getElementById('loadCtrl').value);
+  const afr       = parseFloat(document.getElementById('afrCtrl').value);
+  const ign       = parseInt(document.getElementById('ignCtrl').value);
+
+  document.getElementById('throttleVal').textContent = throttle+'%';
+  document.getElementById('rpmVal').textContent = rpmTarget;
+  document.getElementById('loadVal').textContent = load;
+  document.getElementById('afrVal').textContent = afr.toFixed(1);
+  document.getElementById('ignVal').textContent = ign+'°';
+
+  if(!running) return;
+
+  const out = computeOutputs(currentRPM, throttle, afr, ign);
+
+  // Gauges
+  drawGauge('rpmGauge', currentRPM, 7000, '#00e5ff', 'rpm');
+  drawGauge('torqueGauge', out.torque, 130, '#ff6b00', 'Nm');
+  drawGauge('powerGauge', out.powerKW, 70, '#39ff14', 'kW');
+
+  document.getElementById('rpmDisplay').textContent = Math.round(currentRPM)+' RPM';
+  document.getElementById('torqueDisplay').textContent = out.torque.toFixed(1)+' Nm';
+  document.getElementById('powerDisplay').textContent = out.powerKW.toFixed(1)+' kW';
+
+  document.getElementById('bmepVal').textContent  = out.bmep.toFixed(0)+' kPa';
+  document.getElementById('imepVal').textContent  = out.imep.toFixed(0)+' kPa';
+  document.getElementById('bsfcVal').textContent  = out.bsfc.toFixed(0)+' g/kWh';
+  document.getElementById('peakPVal').textContent = out.pPeak.toFixed(1)+' bar';
+  document.getElementById('pistonVelVal').textContent = out.pistonSpeed.toFixed(1)+' m/s';
+  document.getElementById('exTempVal').textContent = out.T_ex.toFixed(0)+' °C';
+  document.getElementById('combTempVal').textContent = out.T_comb.toFixed(0)+' °C';
+  document.getElementById('indPowerVal').textContent = out.indPower.toFixed(1)+' kW';
+
+  document.getElementById('effPct').textContent = (out.eta_th*100).toFixed(1)+'%';
+  document.getElementById('effBar').style.width = (out.eta_th*100)+'%';
+  document.getElementById('volEffPct').textContent = (out.eta_vol*100).toFixed(1)+'%';
+  document.getElementById('volEffBar').style.width = (out.eta_vol*100)+'%';
+
+  // Status
+  document.getElementById('statusText').textContent = `RUNNING @ ${Math.round(currentRPM)} RPM`;
+
+  // Stroke indicator
+  const phase = Math.floor(((crankAngle%720)+720)%720 / 180);
+  for(let i=0;i<4;i++){
+    document.getElementById('s'+i).className='stroke-box'+(i===phase?' active':'');
+  }
+
+  // Charts
+  drawPressureChart(currentRPM, throttle, afr);
+  drawPVDiagram(throttle, afr);
+
+  const curves = generateCurves(throttle, afr);
+  drawCurveChart(tqCC, tqCV, curves.tq, '#ff6b00', currentRPM, 'Nm', '115');
+  drawCurveChart(pwCC, pwCV, curves.pw, '#39ff14', currentRPM, 'kW', '62');
+}
+
+// ============================================================
+// ANIMATION LOOP
+// ============================================================
+let lastTime = 0;
+function animate(ts){
+  if(!running){ animId=null; return; }
+  const dt = Math.min((ts - lastTime)/1000, 0.05);
+  lastTime = ts;
+
+  const rpmTarget = parseInt(document.getElementById('rpmCtrl').value);
+  const throttle  = parseInt(document.getElementById('throttle').value);
+
+  // Smooth RPM ramp
+  currentRPM += (rpmTarget - currentRPM) * Math.min(dt * 2, 1);
+
+  // Crank angle advance (degrees per second = RPM/60*360)
+  const degPerSec = (currentRPM/60)*360;
+  crankAngle = (crankAngle + degPerSec*dt) % 720;
+
+  drawEngine(crankAngle, Math.floor(crankAngle/180));
+  updateUI();
+
+  animId = requestAnimationFrame(animate);
+}
+
+// ============================================================
+// CONTROLS
+// ============================================================
+function startEngine(){
+  if(running) return;
+  running = true;
+  currentRPM = 800;
+  document.getElementById('startBtn').classList.add('active');
+  document.getElementById('statusText').textContent = 'STARTING...';
+  lastTime = performance.now();
+  animId = requestAnimationFrame(animate);
+}
+
+function stopEngine(){
+  running = false;
+  if(animId){ cancelAnimationFrame(animId); animId=null; }
+  currentRPM = 0;
+  crankAngle = 0;
+  document.getElementById('statusText').textContent = 'IDLE';
+  document.getElementById('rpmDisplay').textContent = '0 RPM';
+  document.getElementById('torqueDisplay').textContent = '0 Nm';
+  document.getElementById('powerDisplay').textContent = '0 kW';
+  drawGauge('rpmGauge',0,7000,'#00e5ff','rpm');
+  drawGauge('torqueGauge',0,130,'#ff6b00','Nm');
+  drawGauge('powerGauge',0,70,'#39ff14','kW');
+  drawEngine(0,0);
+  for(let i=0;i<4;i++) document.getElementById('s'+i).className='stroke-box';
+  ['bmepVal','imepVal','bsfcVal','peakPVal','pistonVelVal','exTempVal','combTempVal','indPowerVal']
+    .forEach(id => document.getElementById(id).textContent='— ');
+  document.getElementById('effPct').textContent='0%';
+  document.getElementById('effBar').style.width='0%';
+  document.getElementById('volEffPct').textContent='0%';
+  document.getElementById('volEffBar').style.width='0%';
+}
+
+['throttle','rpmCtrl','loadCtrl','afrCtrl','ignCtrl'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateUI);
+});
+
+// Initial static draw
+drawEngine(0,0);
+drawGauge('rpmGauge',0,7000,'#00e5ff','rpm');
+drawGauge('torqueGauge',0,130,'#ff6b00','Nm');
+drawGauge('powerGauge',0,70,'#39ff14','kW');
+
+// Draw static curves on load
+const initCurves = generateCurves(50, 14.7);
+drawCurveChart(tqCC, tqCV, initCurves.tq, '#ff6b00', 3000, 'Nm', '115');
+drawCurveChart(pwCC, pwCV, initCurves.pw, '#39ff14', 3000, 'kW', '62');
+drawPressureChart(3000, 50, 14.7);
+drawPVDiagram(50, 14.7);
+</script>
+</body>
+</html>
